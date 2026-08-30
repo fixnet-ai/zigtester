@@ -24,3 +24,7 @@ require (
 	golang.org/x/sys v0.30.0 // indirect
 	golang.org/x/text v0.22.0 // indirect
 )
+
+// fork connect-ip-go 到本地，对齐 Cloudflare WARP 服务器端非标形态（阶段 32.1）：
+// ① requestProtocol 可配 cf-connect-ip ② 服务器 ReadPacket dst 校验可关 ③ 不 AdvertiseRoute
+replace github.com/metacubex/connect-ip-go => ./connectip
