@@ -153,6 +153,12 @@ ZIGTESTER_ROOT=~/works/2025/fixnet python -m zigtester.server &
 | `bench` | kiss-core test_bench.py | 解析吞吐/延迟分位/传输速率 |
 | `custom` | 用户定义 | 用 regex patterns 提取指标 |
 
+**跨日趋势工具**（2026-12-01，Phase 18E）：`tools/trend.py`——只读
+`~/.zigtester/history.db`，按项目×套件×日（北京时间口径同 history.py）汇总
+运行数/通过率/耗时中位，bench 数值指标出逐日中位数长表 + 对前一日 Δ%。
+`uv run python tools/trend.py [--project P] [--suite S] [--days N] [--db PATH]`。
+与服务端进程无耦合（history 重启后新键自动出现）。
+
 ## 配置文件格式
 
 完整 JSON Schema 见 `schemas/zigtester.schema.json`。示例配置见各兄弟项目的 `zigtester.yaml`：
