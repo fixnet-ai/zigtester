@@ -33,6 +33,11 @@ _BENCH_PATTERNS: list[tuple[str, str]] = [
     (r"THROUGHPUT_MBPS=([0-9.]+)", "throughput_mbps"),
     (r"REQ_S=([0-9.]+)", "req_s"),
     (r"FAILED=([0-9]+)", "failed"),
+    # 基线可归因化（Phase 18B）：吞吐对天花板比值（同一负载口径下可比——绝对值
+    # 随机器负载漂 ±30%，比值 39-41% 实锚稳定）+ 驱动侧 1 分钟负载指纹（历史
+    # 对比时归因「机器满载」vs「真回归」）
+    (r"RATIO_CEIL=([0-9.]+)", "ratio_to_ceiling"),
+    (r"LOAD1=([0-9.]+)", "load_avg_1m"),
     # bench_long（长时持续压测，test_engine.py --long）单行 KEY=VALUE:
     # 资源指标(rss_growth/fd_growth)由框架 ResourceMonitor 注入,脚本不输出
     (r"DURATION_S=([0-9.]+)", "duration_s"),
