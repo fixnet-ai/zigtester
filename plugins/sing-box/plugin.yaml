@@ -39,6 +39,9 @@ config:
   shadowtls_ss_port: 16810
   anytls_port: 16811
   vless_reality_port: 16812
+  # 无 flow 形态 reality 入站（kiss-outbounds B9c-2：vision 未落地批的 e2e 面；
+  # sing-vmess 对 user.flow 与请求 flow 严格匹配，16812 钉 vision 不可复用）
+  vless_reality_noflow_port: 16813
   # 凭证（与 configs/test_server.json 模板一一对应；渲染时经 PLUGIN_* 注入）
   ss_psk: "cec3oZAgAaBi/F69ALSVgQ=="
   ss_method: "2022-blake3-aes-128-gcm"
@@ -83,6 +86,7 @@ ports:
   - 16810     # shadowtls+ss
   - 16811     # anytls
   - 16812     # vless+reality
+  - 16813     # vless+reality（no-flow）
 
 build:
   command: "sing-box version"

@@ -421,6 +421,32 @@
       "strict_mode": true
     },
     {
+      "type": "vless",
+      "tag": "vless-reality-noflow-in",
+      "listen": "::",
+      "listen_port": __VLESS_REALITY_NOFLOW_PORT__,
+      "users": [
+        {
+          "name": "test-user",
+          "uuid": "__VLESS_UUID__",
+          "flow": ""
+        }
+      ],
+      "tls": {
+        "enabled": true,
+        "server_name": "localhost",
+        "reality": {
+          "enabled": true,
+          "handshake": {
+            "server": "127.0.0.1",
+            "server_port": __ECHO_TLS_PORT__
+          },
+          "private_key": "__REALITY_PRIVATE_KEY__",
+          "short_id": ["__REALITY_SHORT_ID__"]
+        }
+      }
+    },
+    {
       "type": "anytls",
       "tag": "anytls-in",
       "listen": "::",
