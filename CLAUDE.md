@@ -30,14 +30,9 @@ fixnet/
 7. **插件管理** — 自动发现、构建、启动/停止测试依赖插件（echo server、sing-box 等），通过 `plugin.yaml` 声明生命周期
 8. **环境自检自愈** — 每个测试套件执行前 pre-flight 自检插件环境（进程存活 + readiness 端口 + **端口归属进程树校验**，lsof + ps 实现）；被外部破坏时自动清理恢复（仅清理可识别的插件残留，未知进程不误杀）；恢复失败 fast fail 并输出「测试环境规范」指引 AI agent 经 zigtester 运行。见 `plugin.py` `PluginManager` / `verify_plugin` / `env_spec_message`，单测 `tests/test_env_guard.py`
 
-### 测试环境治理铁律（生态级，用户裁定）
+### 测试环境治理铁律（用户级）
 
-**所有 zig* 项目的测试（调试、验证、回归）必须经 zigtester 执行**：
-
-- 兄弟项目测试脚本只探测依赖服务（detect-and-error），绝不自启 echo/sing-box/xray
-- 任何会话禁止手动启停插件进程（`sing-box run` / `xray run` / local-echo 二进制 / `pkill` 插件名）
-- 环境异常时唯一正确动作 = 重新 `zigtester run`（自检自愈机制会恢复环境）
-- ⚠️ 访问 127.0.0.1 的 HTTP 客户端必须禁用代理（`requests` 用 `trust_env=False`，`urllib` 用 `ProxyHandler({})`）— 本机 HTTP_PROXY 会劫持 localhost 请求导致假判"插件未运行"
+所有 zig* 项目测试一律经 zigtester、禁手动启停插件、localhost 禁代理——见用户级「fixnet 生态通用纪律」。
 
 ### 设计原则
 
@@ -88,16 +83,6 @@ server.py          ← 全部核心模块 + FastMCP（MCP 入口）
 - CLI 和 MCP Server 共享同一套核心模块，只是入口不同
 - CLI → 人类可读的彩色终端输出
 - MCP → 结构化 JSON，精简到只含 Claude 需要的信息（不含 stdout/stderr 原文）
-
-### 测试脚本可用性原则（适用于 zigtester 自身）
-
-从用户级 CLAUDE.md § 测试脚本可用性继承，适用于本项目自身的测试脚本：
-
-| # | 原则 |
-|---|------|
-| 1 | **可独立运行** — 核心模块的单元测试不依赖外部服务或配置文件 |
-| 2 | **失败信息可读** — 断言失败时输出期望值和实际值 |
-| 3 | **残留清理** — 测试不留下临时文件或进程 |
 
 ## 构建与测试命令
 
@@ -159,88 +144,9 @@ ZIGTESTER_ROOT=~/works/2025/fixnet python -m zigtester.server &
 `uv run python tools/trend.py [--project P] [--suite S] [--days N] [--db PATH]`。
 与服务端进程无耦合（history 重启后新键自动出现）。
 
-## 配置文件格式
+## 配置文件与插件
 
-完整 JSON Schema 见 `schemas/zigtester.schema.json`。示例配置见各兄弟项目的 `zigtester.yaml`：
-
-- `../zigfoundation/zigtester.yaml` — 单层级（unit）
-- `../kiss-core/zigtester.yaml` — 三层级（unit + functional + performance）+ `plugins: [local-echo]`
-- `../zigoutbounds/zigtester.yaml` — 三层级（unit + functional + performance）+ `plugins: [local-echo, sing-box]`（长时套件 `bench-long-*` 位于 performance 层，经 `per_suite_only` 隔离）
-
-### plugins 字段
-
-项目可在 `zigtester.yaml` 中声明所需的测试依赖插件，zigtester 在测试前自动启动、测试后自动停止：
-
-```yaml
-plugins:
-  - local-echo                # 字符串格式（使用默认配置）
-  - name: sing-box            # 字典格式（可覆盖插件默认配置）
-    config:
-      ss_port: 18388
-```
-
-插件配置通过 `PLUGIN_<KEY>` 环境变量注入进程。插件定义位于 `zigtester/plugins/<name>/plugin.yaml`。
-
-## 可插拔设计
-
-### 输出解析器扩展
-
-通过 `parser` 字段和 `metrics` 正则模式扩展，无需修改 zigtester 源码：
-
-```yaml
-levels:
-  performance:
-    - name: "my-benchmark"
-      command: "./run_benchmark.sh"
-      parser: custom                    # 自定义解析器
-      metrics:
-        - name: my_metric
-          pattern: "MY_SCORE: ([0-9.]+)"  # 正则捕获组
-      thresholds:
-        my_metric:
-          min: 1000
-```
-
-### 测试依赖插件
-
-通过 `plugins/<name>/plugin.yaml` 定义可复用的测试依赖（echo server、sing-box 等），含构建命令、启动/停止生命周期、就绪检测：
-
-```yaml
-# plugins/local-echo/plugin.yaml（统一 Go 程序）
-name: local-echo
-build:
-  command: "go build -o local-echo ."
-lifecycle:
-  start:
-    command: "exec ./local-echo --tcp-port 13333 --dns-port 5533 --h2-port 13335
-              --h3-port 13336 --http-port 18080 --tls-port 18443
-              --real-dns-port 15353 --bench-port 13337 --stream-port 13338
-              --cert certs/localhost.crt --key certs/localhost.key"
-    timeout: 10
-    ready_on:
-      type: tcp
-      port: 13333
-  stop:
-    timeout: 5
-    kill: ["local-echo"]
-```
-
-local-echo 端口契约（各项目测试脚本共享，禁止项目脚本自行启停 echo server）：
-
-> **⚠️ 端口唯一真相源 = `plugins/*/plugin.yaml` config 段**。下表是文档快照，
-> 仅供速查；实际生效值以 plugin.yaml 为准——跨项目测试脚本一律经
-> `plugins/plugin_ports.py`（`echo_tcp_port()` / `singbox_port()` / `xray_port()` 等）
-> 派生，禁止各自硬编码。改端口只改 plugin.yaml config 段一处即可全生态生效。
-
-| 端口 | 协议 | 用途 |
-|------|------|------|
-| 13333 | TCP+UDP | 协议自适应 echo（SOCKS5/CONNECT/HTTP）+ UDP raw echo |
-| 5533 | UDP | DNS echo（FakeIP 模式） |
-| 15353 | UDP | DNS echo（real-map 模式，kiss-core 矩阵） |
-| 13335 / 13336 | TCP / UDP | H2 / H3 echo（请求体回显） |
-| 18080 / 18443 | TCP | 额外 HTTP / TLS 回显（kiss-core 矩阵 curl 目标） |
-| 13337 | TCP | bench 纯字节 echo（短连接压测，10ms idle 主动关） |
-| 13338 | TCP | stream 纯字节 echo（长连接压测，无 idle——N:1 轮转空隙会误杀长连接） |
+完整格式、`plugins` 字段、自定义解析器、plugin.yaml 生命周期与 local-echo 端口契约 → `docs/plugins.md`（Schema 真源 = `schemas/zigtester.schema.json`）。
 
 ## 设计文档
 
