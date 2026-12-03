@@ -44,15 +44,7 @@ fixnet/
 
 ## 全异步 IO 例外
 
-**本项目是 fixnet 生态中唯一允许使用同步 IO 的项目。** 作为 Python 测试框架，zigtester 不参与数据路径，仅通过子进程管理测试生命周期。
-
-| ✅ 本项目的做法 | 原因 |
-|---------------|------|
-| `subprocess.Popen` + `communicate()` | 同步等待测试进程完成 — 测试框架无需异步 |
-| 同步文件读写 (`open`/`json.dump`) | 报告和历史存储 — 非数据路径 |
-| Python 标准库同步 HTTP | 未来可能的 CI 通知 — 非数据路径 |
-
-**zigtester 验证的 Zig 项目必须遵循全异步 IO 铁律。**
+本项目是生态中唯一允许同步 IO 的项目（用户级已裁）：Python 测试框架不参与数据路径，仅管理子进程生命周期；被它验证的 Zig 项目仍须遵循全异步 IO 铁律。
 
 ## 编码规则
 
@@ -109,11 +101,9 @@ ZIGTESTER_ROOT=~/works/2025/fixnet python -m zigtester.server &
 # 启动后监听 http://127.0.0.1:9020/mcp，PID 文件 ~/.zigtester/server.pid
 ```
 
-### 运行/调试经验（zo 压测实证，2026-09-07 下沉）
+### 运行/调试经验
 
-- **源码改动后首个压测套件可能被 timeout 误杀**：全量重编译 >60s > 套件默认 timeout=60 → 误判 FAIL。判定前先区分 build vs 测试阶段（缓存命中后 11.3s，实测 bench-tcp-direct 78s→命中 11.3s）。
-- **改常驻 server 代码（plugin.py/plugins/*）后须重启才生效**：launchctl 托管用 `launchctl kickstart -k <service>`，仅重跑测试不触发加载。
-- xray 锻造循环探针属 reality 域，用 `:18444` 不受信 TLS echo 规避 → 已注 local-echo main.go reality-tls-echo 区，此处不再重复。
+超时误杀 / 常驻 server 改码重启 / reality 探针端口等经验 = `DESIGN.md`「运行/调试经验」。
 
 ## 组件标识
 
