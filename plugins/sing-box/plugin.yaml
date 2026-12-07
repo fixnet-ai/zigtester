@@ -45,6 +45,10 @@ config:
   # AnyTLS + REALITY 入站（kiss-outbounds 批四 A6 AnyReality 形态 e2e；凭证复用
   # anytls_password + reality_*，handshake = local-echo TLS）
   anytls_reality_port: 16814
+  # AnyTLS 非默认 padding scheme 入站（kiss-outbounds 批四 A7c：服务端推送 padding 方案腿；
+  # scheme 正文见 configs/test_server.json。入站无 idle 类选项——idle_session_* 是 sing-box
+  # anytls **出站**专属，服务端不踢空闲会话）
+  anytls_padding_port: 16815
   # 凭证（与 configs/test_server.json 模板一一对应；渲染时经 PLUGIN_* 注入）
   ss_psk: "cec3oZAgAaBi/F69ALSVgQ=="
   ss_method: "2022-blake3-aes-128-gcm"
@@ -91,6 +95,7 @@ ports:
   - 16812     # vless+reality
   - 16813     # vless+reality（no-flow）
   - 16814     # anytls+reality
+  - 16815     # anytls（非默认 padding scheme）
 
 build:
   command: "sing-box version"

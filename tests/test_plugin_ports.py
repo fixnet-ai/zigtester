@@ -88,7 +88,7 @@ def test_singbox_template_renders_via_singbox_ctl():
 
         cfg = json.loads(_strip_jsonc(open(out, encoding="utf-8").read()))
         inbounds = cfg["inbounds"]
-        assert len(inbounds) == 24, f"预期 24 个 inbound，实际 {len(inbounds)}"
+        assert len(inbounds) == 25, f"预期 25 个 inbound，实际 {len(inbounds)}"
 
         by_tag = {ib["tag"]: ib for ib in inbounds}
         assert by_tag["mixed-in"]["listen_port"] == sb["mixed_port"]
@@ -100,6 +100,10 @@ def test_singbox_template_renders_via_singbox_ctl():
         assert by_tag["anytls-reality-in"]["listen_port"] == sb["anytls_reality_port"]
         assert by_tag["anytls-reality-in"]["users"][0]["password"] == sb["anytls_password"]
         assert by_tag["anytls-reality-in"]["tls"]["reality"]["short_id"] == [sb["reality_short_id"]]
+        pad = by_tag["anytls-padding-in"]
+        assert pad["listen_port"] == sb["anytls_padding_port"]
+        assert pad["users"][0]["password"] == sb["anytls_password"]
+        assert pad["padding_scheme"][0] == "stop=5"  # 非默认方案（默认 stop=8）：服务端据此回 UPDATE_PADDING
         # 凭证抽查
         assert by_tag["ss-in"]["password"] == sb["ss_psk"]
         assert by_tag["trojan-in"]["users"][0]["password"] == sb["trojan_password"]

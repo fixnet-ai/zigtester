@@ -65,6 +65,8 @@
 //   :__ANYTLS_PORT__ anytls      — AnyTLS (TLS + session mux; 默认 padding scheme)
 //   :__ANYTLS_REALITY_PORT__ anytls — AnyTLS + REALITY (kiss-outbounds 批四 A6 AnyReality 形态 e2e;
 //                        handshake/密钥/short_id 同 vless+reality 入站)
+//   :__ANYTLS_PADDING_PORT__ anytls — AnyTLS + 非默认 padding scheme（kiss-outbounds 批四 A7c：客户端 Settings 的
+//                        scheme md5 ≠ 服务端 → 服务端回 UPDATE_PADDING，验证客户端换方案；密码同 anytls_password）
 //   :__VLESS_REALITY_PORT__ vless+reality — VLESS (REALITY + xtls-rprx-vision; handshake = local-echo TLS :18443;
 //                        公私钥由 __REALITY_PRIVATE_KEY__ 渲染，公钥在 plugin.yaml config.reality_public_key)
 
@@ -495,6 +497,32 @@
           "private_key": "__REALITY_PRIVATE_KEY__",
           "short_id": ["__REALITY_SHORT_ID__"]
         }
+      }
+    },
+    {
+      "type": "anytls",
+      "tag": "anytls-padding-in",
+      "listen": "::",
+      "listen_port": __ANYTLS_PADDING_PORT__,
+      "users": [
+        {
+          "name": "test-user",
+          "password": "__ANYTLS_PASSWORD__"
+        }
+      ],
+      "padding_scheme": [
+        "stop=5",
+        "0=30-30",
+        "1=200-600",
+        "2=600-900,c,600-1200",
+        "3=9-9,300-800",
+        "4=500-1000",
+        "5=800-1600"
+      ],
+      "tls": {
+        "enabled": true,
+        "certificate_path": "certs/localhost.crt",
+        "key_path": "certs/localhost.key"
       }
     },
     {
