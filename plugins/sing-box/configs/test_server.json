@@ -56,6 +56,8 @@
 //   :__SHADOWTLS_SS_PORT__ shadowtls   — ShadowTLS v3 + SS 叠加 (cover 同上; 解壳后 route→ss-in :__SS_PORT__ 解密,
 //                       客户端形态 = ss outbound + shadowtls transport)
 //   :__ANYTLS_PORT__ anytls      — AnyTLS (TLS + session mux; 默认 padding scheme)
+//   :__ANYTLS_REALITY_PORT__ anytls — AnyTLS + REALITY (kiss-outbounds 批四 A6 AnyReality 形态 e2e;
+//                        handshake/密钥/short_id 同 vless+reality 入站)
 //   :__VLESS_REALITY_PORT__ vless+reality — VLESS (REALITY + xtls-rprx-vision; handshake = local-echo TLS :18443;
 //                        公私钥由 __REALITY_PRIVATE_KEY__ 渲染，公钥在 plugin.yaml config.reality_public_key)
 
@@ -461,6 +463,31 @@
         "enabled": true,
         "certificate_path": "certs/localhost.crt",
         "key_path": "certs/localhost.key"
+      }
+    },
+    {
+      "type": "anytls",
+      "tag": "anytls-reality-in",
+      "listen": "::",
+      "listen_port": __ANYTLS_REALITY_PORT__,
+      "users": [
+        {
+          "name": "test-user",
+          "password": "__ANYTLS_PASSWORD__"
+        }
+      ],
+      "tls": {
+        "enabled": true,
+        "server_name": "localhost",
+        "reality": {
+          "enabled": true,
+          "handshake": {
+            "server": "127.0.0.1",
+            "server_port": __ECHO_TLS_PORT__
+          },
+          "private_key": "__REALITY_PRIVATE_KEY__",
+          "short_id": ["__REALITY_SHORT_ID__"]
+        }
       }
     },
     {

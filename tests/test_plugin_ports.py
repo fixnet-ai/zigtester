@@ -88,7 +88,7 @@ def test_singbox_template_renders_via_singbox_ctl():
 
         cfg = json.loads(_strip_jsonc(open(out, encoding="utf-8").read()))
         inbounds = cfg["inbounds"]
-        assert len(inbounds) == 22, f"预期 22 个 inbound，实际 {len(inbounds)}"
+        assert len(inbounds) == 24, f"预期 24 个 inbound，实际 {len(inbounds)}"
 
         by_tag = {ib["tag"]: ib for ib in inbounds}
         assert by_tag["mixed-in"]["listen_port"] == sb["mixed_port"]
@@ -96,6 +96,10 @@ def test_singbox_template_renders_via_singbox_ctl():
         assert by_tag["trojan-in"]["listen_port"] == sb["trojan_port"]
         assert by_tag["hysteria2-in"]["listen_port"] == sb["hysteria2_port"]
         assert by_tag["vless-reality-in"]["listen_port"] == sb["vless_reality_port"]
+        assert by_tag["anytls-in"]["listen_port"] == sb["anytls_port"]
+        assert by_tag["anytls-reality-in"]["listen_port"] == sb["anytls_reality_port"]
+        assert by_tag["anytls-reality-in"]["users"][0]["password"] == sb["anytls_password"]
+        assert by_tag["anytls-reality-in"]["tls"]["reality"]["short_id"] == [sb["reality_short_id"]]
         # 凭证抽查
         assert by_tag["ss-in"]["password"] == sb["ss_psk"]
         assert by_tag["trojan-in"]["users"][0]["password"] == sb["trojan_password"]
