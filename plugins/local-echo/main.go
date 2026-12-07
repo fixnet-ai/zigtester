@@ -36,6 +36,7 @@ import (
 	"crypto/md5"
 	"crypto/tls"
 	"encoding/binary"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -580,14 +581,86 @@ func buildDnsResponse(packet []byte, query *dnsQuery, ips []net.IP) []byte {
 	return resp
 }
 
-func handleDns(conn *net.UDPConn, upstream string, realMode bool, realAnswerIP string) {
-	buf := make([]byte, 65535)
-	pending := make(map[uint16]*net.UDPAddr)
-	var mu sync.Mutex
-	upstreamAddr := &net.UDPAddr{IP: net.ParseIP(upstream), Port: 53}
+// pendingTtl — 转发查询在 pending 表里的最长驻留：上游不回包的条目超时即丢，
+// 表不随未应答查询无限增长。
+const pendingTtl = 10 * time.Second
 
+// pendingQuery — 一条在飞的转发查询：原客户端地址 + 发往上游的时刻。
+type pendingQuery struct {
+	client *net.UDPAddr
+	at     time.Time
+}
+
+// sweepPending — 丢掉驻留超过 pendingTtl 的条目，返回丢弃数（调用方持 mu）。
+func sweepPending(pending map[uint16]pendingQuery, now time.Time) int {
+	dropped := 0
+	for tid, p := range pending {
+		if now.Sub(p.at) > pendingTtl {
+			delete(pending, tid)
+			dropped++
+		}
+	}
+	return dropped
+}
+
+// handleDns：测试域本地应答，其余转发上游。
+// 转发走独立的未绑源地址 socket——监听 socket 绑在回环地址（--host 127.0.0.1），
+// 从它向公网上游发包在 macOS 上 = EADDRNOTAVAIL（Errno 49），非测试域永远
+// 解析不到。上游 socket 起不来时只答测试域。
+func handleDns(conn *net.UDPConn, upstreamAddr *net.UDPAddr, realMode bool, realAnswerIP string) {
+	buf := make([]byte, 65535)
+	pending := make(map[uint16]pendingQuery)
+	var mu sync.Mutex
+	var upstream *net.UDPConn
+	if upstreamAddr != nil {
+		var err error
+		upstream, err = net.DialUDP("udp4", nil, upstreamAddr)
+		if err != nil {
+			log.Printf("[dns] upstream socket: %v (non-test domains will not resolve)", err)
+		}
+	}
+	if upstream != nil {
+		go func() {
+			// 上游响应：按 tid 回传原客户端
+			ubuf := make([]byte, 65535)
+			errs := 0
+			for {
+				n, _, err := upstream.ReadFromUDP(ubuf)
+				if err != nil {
+					if errors.Is(err, net.ErrClosed) {
+						return
+					}
+					// 瞬时读错不断流（linux 上已连接 UDP socket 收到 ICMP
+					// port unreachable = ECONNREFUSED）：退避后继续；错误只在
+					// 首见与之后每 100 次记一行
+					errs++
+					if errs == 1 || errs%100 == 0 {
+						log.Printf("[dns] upstream read: %v", err)
+					}
+					time.Sleep(20 * time.Millisecond)
+					continue
+				}
+				errs = 0
+				if n < 2 {
+					continue
+				}
+				tid := binary.BigEndian.Uint16(ubuf[0:2])
+				packet := make([]byte, n)
+				copy(packet, ubuf[:n])
+				mu.Lock()
+				q, ok := pending[tid]
+				delete(pending, tid)
+				mu.Unlock()
+				if ok {
+					conn.WriteToUDP(packet, q.client)
+				}
+			}
+		}()
+	}
+
+	lastSweep := time.Now()
 	go func() {
-		// 读 socket(客户端查询 + 上游响应同一 socket)
+		// 监听 socket：只收客户端查询、只回客户端
 		for {
 			n, addr, err := conn.ReadFromUDP(buf)
 			if err != nil {
@@ -596,18 +669,6 @@ func handleDns(conn *net.UDPConn, upstream string, realMode bool, realAnswerIP s
 			}
 			packet := make([]byte, n)
 			copy(packet, buf[:n])
-
-			if addr.IP.Equal(upstreamAddr.IP) && addr.Port == 53 {
-				// 上游响应 → 按 tid 回传客户端
-				mu.Lock()
-				client := pending[binary.BigEndian.Uint16(packet[0:2])]
-				delete(pending, binary.BigEndian.Uint16(packet[0:2]))
-				mu.Unlock()
-				if client != nil {
-					conn.WriteToUDP(packet, client)
-				}
-				continue
-			}
 
 			query := parseDnsQuery(packet)
 			if query == nil {
@@ -634,12 +695,17 @@ func handleDns(conn *net.UDPConn, upstream string, realMode bool, realAnswerIP s
 				}
 				resp := buildDnsResponse(packet, query, ips)
 				conn.WriteToUDP(resp, addr)
-			} else {
-				// 转发上游
+			} else if upstream != nil {
+				// 转发上游（顺手按 ttl 清一次过期条目）
+				now := time.Now()
 				mu.Lock()
-				pending[query.tid] = addr
+				if now.Sub(lastSweep) >= pendingTtl/2 {
+					sweepPending(pending, now)
+					lastSweep = now
+				}
+				pending[query.tid] = pendingQuery{client: addr, at: now}
 				mu.Unlock()
-				conn.WriteToUDP(packet, upstreamAddr)
+				upstream.Write(packet)
 			}
 		}
 	}()
@@ -667,7 +733,7 @@ func main() {
 	host := flag.String("host", "127.0.0.1", "bind address for loopback ports (0.0.0.0 = all interfaces; host-side VM service)")
 	tcpPort := flag.Int("tcp-port", 13333, "TCP+UDP echo port")
 	dnsPort := flag.Int("dns-port", 5533, "DNS echo port")
-	upstreamDns := flag.String("upstream-dns", "8.8.8.8", "upstream DNS for non-test domains")
+	upstreamDns := flag.String("upstream-dns", "8.8.8.8", "upstream DNS (IPv4 literal) for non-test domains; empty = local answers only")
 	h2Port := flag.Int("h2-port", 13335, "HTTP/2 echo port")
 	h3Port := flag.Int("h3-port", 13336, "HTTP/3 echo port")
 	certPath := flag.String("cert", "certs/localhost.crt", "TLS certificate")
@@ -682,6 +748,15 @@ func main() {
 	benchPort := flag.Int("bench-port", 0, "short-conn bench echo port, 10ms idle close (0=off; bench-tcp 13337)")
 	streamPort := flag.Int("stream-port", 0, "long-conn stream echo port, no idle close (0=off; bench-stream 13338)")
 	flag.Parse()
+
+	// ---- 上游 DNS（非测试域转发；--upstream-dns 空或非 v4 字面量 = 不转发）----
+	var upstreamDnsAddr *net.UDPAddr
+	if upstreamIP := net.ParseIP(*upstreamDns); upstreamIP != nil && upstreamIP.To4() != nil {
+		upstreamDnsAddr = &net.UDPAddr{IP: upstreamIP, Port: 53}
+	} else if *upstreamDns != "" {
+		// 给了地址但不是 v4 字面量 = 想转发却配错；"" 是合法的只答测试域形态，不提示
+		log.Printf("[dns] upstream disabled: --upstream-dns %q is not an IPv4 literal; non-test domains get no answer", *upstreamDns)
+	}
 
 	// ---- TCP echo(协议自适应)----
 	serveTcpEcho := func(ln net.Listener, name string) {
@@ -815,7 +890,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("dns listen: %v", err)
 		}
-		go handleDns(dnsConn, *upstreamDns, false, *realDnsAnswerIP)
+		go handleDns(dnsConn, upstreamDnsAddr, false, *realDnsAnswerIP)
 		fmt.Printf("DNS_ECHO=%s:%d\n", *host, *dnsPort)
 	}
 
@@ -825,7 +900,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("real dns listen: %v", err)
 		}
-		go handleDns(realDnsConn, *upstreamDns, true, *realDnsAnswerIP)
+		go handleDns(realDnsConn, upstreamDnsAddr, true, *realDnsAnswerIP)
 		fmt.Printf("REAL_DNS_ECHO=%s:%d\n", *host, *realDnsPort)
 	}
 

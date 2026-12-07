@@ -78,7 +78,7 @@ local-echo 端口契约（各项目测试脚本共享，禁止项目脚本自行
 | 端口 | 协议 | 用途 |
 |------|------|------|
 | 13333 | TCP+UDP | 协议自适应 echo（SOCKS5/CONNECT/HTTP）+ UDP raw echo |
-| 5533 | UDP | DNS echo（FakeIP 模式） |
+| 5533 | UDP | DNS echo（FakeIP 模式）；非测试域经独立上游 socket 转发到 `--upstream-dns`（缺省 8.8.8.8；空 = 只答测试域） |
 | 15353 | UDP | DNS echo（real-map 模式，kiss-core 矩阵） |
 | 13335 / 13336 | TCP / UDP | H2 / H3 echo（请求体回显） |
 | 18080 / 18443 | TCP | 额外 HTTP / TLS 回显（kiss-core 矩阵 curl 目标） |
