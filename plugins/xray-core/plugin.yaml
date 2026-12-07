@@ -29,6 +29,12 @@ config:
   trojan_xhttp_streamup_port: 16929
   vless_xhttp_reality_port: 16930
   vless_xhttp_h3_port: 16931
+  socks_xhttp_port: 16932
+  socks_xhttp_packetup_port: 16933
+  socks_xhttp_streamup_port: 16934
+  http_xhttp_port: 16935
+  http_xhttp_packetup_port: 16936
+  http_xhttp_streamup_port: 16937
 
   # 凭证（每个插件独立生成/使用，与 sing-box 完全无关）
   vless_uuid: "e8b9a5b8-7c8a-4a87-b3f1-2e5d4a7c9b1a"
@@ -36,6 +42,11 @@ config:
   trojan_password: "xray-trojan-password"
   ss_psk: "xP9kL2mN4qR8sT6vW1yB3dF5gH7jM0aC"
   ss_method: "2022-blake3-aes-128-gcm"
+  # socks / http × xhttp 入站的认证凭据（两协议各自独立）
+  socks_xhttp_user: "xray-socks-user"
+  socks_xhttp_password: "xray-socks-password"
+  http_xhttp_user: "xray-http-user"
+  http_xhttp_password: "xray-http-password"
 
   # Reality 凭证（与 sing-box Reality 不兼容，必须独立）
   # 私钥通过 `xray x25519` 生成；公钥保留供客户端出站配置参考
@@ -70,6 +81,12 @@ ports:
   - 16929     # trojan+xhttp (stream-up)
   - 16930     # vless+xhttp+reality
   - 16931     # vless+xhttp (h3, UDP/QUIC)
+  - 16932     # socks+xhttp (stream-one)
+  - 16933     # socks+xhttp (packet-up)
+  - 16934     # socks+xhttp (stream-up)
+  - 16935     # http+xhttp (stream-one)
+  - 16936     # http+xhttp (packet-up)
+  - 16937     # http+xhttp (stream-up)
 
 build:
   # xray 二进制必须已安装（macOS: brew install xray 或下载官方 release）
