@@ -106,6 +106,13 @@ def test_singbox_template_renders_via_singbox_ctl():
         assert by_tag["vless-in"]["users"][0]["uuid"] == sb["vless_uuid"]
         assert by_tag["shadowtls-in"]["users"][0]["password"] == sb["shadowtls_password"]
         assert by_tag["vless-reality-in"]["tls"]["reality"]["private_key"] == sb["reality_private_key"]
+        # trojan-in UDP associate 目的地址未指定 → NAT socket 须落 v4 回环（防 macOS 同号 v4 socket 抢收回包）
+        trojan_rules = [r for r in cfg["route"]["rules"] if r.get("inbound") == ["trojan-in"]]
+        assert len(trojan_rules) == 1, f"trojan-in 须且只须一条路由规则，实际 {len(trojan_rules)}"
+        out_by_tag = {ob["tag"]: ob for ob in cfg["outbounds"]}
+        assert out_by_tag[trojan_rules[0]["outbound"]]["inet4_bind_address"] == "127.0.0.1", (
+            "trojan-in 出站须 v4 绑回环"
+        )
 
 
 def test_xray_template_placeholder_keys_resolvable():

@@ -26,6 +26,13 @@
 //     ↑ 各协议
 //   测试客户端 (kiss-core/zigoutbounds ProtocolClient)
 //
+// trojan-in 专用出站 direct-out-ipv4-loopback（v4 绑回环）:
+//   trojan UDP associate 头的目的地址为未指定地址，sing-box 对未指定目的走双栈通配 NAT socket
+//   (common/dialer/default.go ListenPacket)。macOS 允许它与同号的 v4 socket 共存，且入向 v4 报文
+//   优先投给 v4 socket ⇒ 回包被同号端口的本机进程 / 测试 echo / 测试客户端抢收，客户端超时
+//   (实测约 1/2500 会话，临时端口顺序分配每绕回一圈撞一次)。v4 绑回环后 NAT socket 落 v4，
+//   端口分配会避开已占的 v4 端口。trojan-in 的目标恒为 127.0.0.1，不受绑定影响。
+//
 // 凭证（仅限本机开发测试，无生产价值）— 权威在 plugins/sing-box/plugin.yaml config:
 //   SS2022 PSK / Trojan 密码 / Hysteria2 密码 / VMess+VLESS UUID / TUIC / Salamander /
 //   ShadowTLS / AnyTLS / Reality 公私钥，全部经大写下划线占位符渲染。
@@ -34,7 +41,7 @@
 //   :__MIXED_PORT__  mixed       — SOCKS5 + HTTP 代理（已含两者，无需独立 socks/http inbound）
 //   :__DNS_DIRECT_PORT__  direct(UDP) — DNS 转发 → 223.5.5.5:53
 //   :__SS_PORT__  shadowsocks — SS 2022 (__SS_METHOD__)
-//   :__TROJAN_PORT__  trojan      — Trojan (TLS)
+//   :__TROJAN_PORT__  trojan      — Trojan (TLS; 出站 = direct-out-ipv4-loopback，见下方「trojan-in 专用出站」)
 //   :__HYSTERIA2_PORT__ hysteria2   — Hysteria2 (QUIC) 主端口
 //   :__VMESS_PORT__ vmess       — VMess (WebSocket)
 //   :__VMESS_TLS_PORT__ vmess+tls — VMess (TLS)
@@ -529,11 +536,20 @@
     {
       "type": "direct",
       "tag": "direct-out"
+    },
+    {
+      "type": "direct",
+      "tag": "direct-out-ipv4-loopback",
+      "inet4_bind_address": "127.0.0.1"
     }
   ],
 
   "route": {
     "rules": [
+      {
+        "inbound": ["trojan-in"],
+        "outbound": "direct-out-ipv4-loopback"
+      },
       {
         "inbound": ["shadowtls-in"],
         "outbound": "direct-out",
