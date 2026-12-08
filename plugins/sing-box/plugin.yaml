@@ -49,6 +49,12 @@ config:
   # scheme 正文见 configs/test_server.json。入站无 idle 类选项——idle_session_* 是 sing-box
   # anytls **出站**专属，服务端不踢空闲会话）
   anytls_padding_port: 16815
+  # 连接复用（sing-mux h2mux）入站（kiss-outbounds mux 会话层 e2e：inbound multiplex.enabled，
+  # 凭证复用各自协议键）。客户端 mux 关着打这四个口 = 载体协议裸流照常通。
+  vless_mux_port: 16816
+  vmess_mux_port: 16817
+  ss_mux_port: 16818
+  trojan_mux_port: 16819
   # 凭证（与 configs/test_server.json 模板一一对应；渲染时经 PLUGIN_* 注入）
   ss_psk: "cec3oZAgAaBi/F69ALSVgQ=="
   ss_method: "2022-blake3-aes-128-gcm"
@@ -96,6 +102,10 @@ ports:
   - 16813     # vless+reality（no-flow）
   - 16814     # anytls+reality
   - 16815     # anytls（非默认 padding scheme）
+  - 16816     # vless+tls 连接复用
+  - 16817     # vmess（裸 TCP）连接复用
+  - 16818     # shadowsocks 连接复用
+  - 16819     # trojan 连接复用
 
 build:
   command: "sing-box version"

@@ -21,6 +21,7 @@
 - **08-26 回归基线三重过滤**：短 duration / >7 天陈旧 / 延迟 <1ms 噪声 → `_is_short_duration`/`_is_stale`/`_is_latency_metric`；**test_report_history 27→32**，zigdns 误报清零。→ findings 定论表三重过滤行。
 - **08-25 回归 duration 归一化**：总量按 duration_s 归一为每秒速率（`_DURATION_SCALED_METRICS`），hy2 -40% 误报消除；**test_report_history 24→27**。→ findings 定论表行。
 - **08-25 A/B/C/D 重构 + bench-standard-outbound 结案 / 08-23 target / 08-22 per_suite_only / 08-21 SSE+插件 host 化 / 08-18 Phase 9-11**：均见 task_plan「已完成/已结案」段 + findings 定论表（如 fd 耗尽 = zo `pollSessions()` 缺失 481ed07），不再近况重述。
+- **12-09 sing-box 连接复用入站**：`vless_mux_port` 16816 / `vmess_mux_port` 16817 / `ss_mux_port` 16818 / `trojan_mux_port` 16819（`inbound multiplex.enabled`，凭证复用各协议键）——kiss-outbounds `mux-e2e` 套件对端；验收 = 该套件 PASS（zigtester_run）。真相源 `plugins/sing-box/plugin.yaml`。
 - **08-19 echo FIN 暴露 zo 潜伏 UAF**：local-echo :13337 改 10ms idle 主动 FIN → zo relay/deinit 双 tun.close UAF（已修 tun_relayed）。→ 已下沉 `local-echo/main.go` 头注，见 findings「测试方法」指针行。
 
 ## 仍有效基线/门禁

@@ -69,6 +69,10 @@
 //                        scheme md5 ≠ 服务端 → 服务端回 UPDATE_PADDING，验证客户端换方案；密码同 anytls_password）
 //   :__VLESS_REALITY_PORT__ vless+reality — VLESS (REALITY + xtls-rprx-vision; handshake = local-echo TLS :18443;
 //                        公私钥由 __REALITY_PRIVATE_KEY__ 渲染，公钥在 plugin.yaml config.reality_public_key)
+//   :__VLESS_MUX_PORT__ vless+tls — 连接复用（inbound multiplex.enabled；kiss-outbounds mux 会话层 e2e）
+//   :__VMESS_MUX_PORT__ vmess — 连接复用（裸 TCP 载体）
+//   :__SS_MUX_PORT__ shadowsocks — 连接复用（凭证同 ss-in）
+//   :__TROJAN_MUX_PORT__ trojan — 连接复用（出站 = direct-out-ipv4-loopback，同 trojan-in）
 
 {
   "log": {
@@ -549,6 +553,74 @@
           "private_key": "__REALITY_PRIVATE_KEY__",
           "short_id": ["__REALITY_SHORT_ID__"]
         }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "vless-mux-in",
+      "listen": "::",
+      "listen_port": __VLESS_MUX_PORT__,
+      "users": [
+        {
+          "name": "test-user",
+          "uuid": "__VLESS_UUID__",
+          "flow": ""
+        }
+      ],
+      "multiplex": {
+        "enabled": true
+      },
+      "tls": {
+        "enabled": true,
+        "certificate_path": "certs/localhost.crt",
+        "key_path": "certs/localhost.key"
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "vmess-mux-in",
+      "listen": "::",
+      "listen_port": __VMESS_MUX_PORT__,
+      "users": [
+        {
+          "name": "test-user",
+          "uuid": "__VMESS_UUID__",
+          "alterId": 0
+        }
+      ],
+      "multiplex": {
+        "enabled": true
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "ss-mux-in",
+      "listen": "::",
+      "listen_port": __SS_MUX_PORT__,
+      "method": "__SS_METHOD__",
+      "password": "__SS_PSK__",
+      "multiplex": {
+        "enabled": true
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "trojan-mux-in",
+      "listen": "::",
+      "listen_port": __TROJAN_MUX_PORT__,
+      "users": [
+        {
+          "name": "test-user",
+          "password": "__TROJAN_PASSWORD__"
+        }
+      ],
+      "multiplex": {
+        "enabled": true
+      },
+      "tls": {
+        "enabled": true,
+        "certificate_path": "certs/localhost.crt",
+        "key_path": "certs/localhost.key"
       }
     }
   ],
