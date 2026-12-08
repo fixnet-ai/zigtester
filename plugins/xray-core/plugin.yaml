@@ -41,6 +41,9 @@ config:
   trojan_xhttp_h3_port: 16940
   socks_xhttp_h3_port: 16941
   http_xhttp_h3_port: 16942
+  # xhttp 请求元数据放置面（kiss-outbounds Phase T3）：会话 id / seq 不走 path 的 vless 各一
+  vless_xhttp_meta_cookie_port: 16943
+  vless_xhttp_meta_header_port: 16944
 
   # 凭证（每个插件独立生成/使用，与 sing-box 完全无关）
   vless_uuid: "e8b9a5b8-7c8a-4a87-b3f1-2e5d4a7c9b1a"
@@ -98,6 +101,8 @@ ports:
   - 16940     # trojan+xhttp h3 (packet-up, UDP/QUIC)
   - 16941     # socks+xhttp h3 (packet-up, UDP/QUIC)
   - 16942     # http+xhttp h3 (packet-up, UDP/QUIC)
+  - 16943     # vless+xhttp h2 (packet-up, 会话入 cookie / seq 入 query / 自定义头)
+  - 16944     # vless+xhttp h2 (stream-up, 会话 / seq 入 header / 自定义 UA)
 
 build:
   # xray 二进制必须已安装（macOS: brew install xray 或下载官方 release）
