@@ -35,6 +35,12 @@ config:
   http_xhttp_port: 16935
   http_xhttp_packetup_port: 16936
   http_xhttp_streamup_port: 16937
+  # xhttp over HTTP/3（UDP/QUIC）——kiss-outbounds B6-5：vless 补两模式 + trojan / socks / http 各一
+  vless_xhttp_h3_streamone_port: 16938
+  vless_xhttp_h3_streamup_port: 16939
+  trojan_xhttp_h3_port: 16940
+  socks_xhttp_h3_port: 16941
+  http_xhttp_h3_port: 16942
 
   # 凭证（每个插件独立生成/使用，与 sing-box 完全无关）
   vless_uuid: "e8b9a5b8-7c8a-4a87-b3f1-2e5d4a7c9b1a"
@@ -87,6 +93,11 @@ ports:
   - 16935     # http+xhttp (stream-one)
   - 16936     # http+xhttp (packet-up)
   - 16937     # http+xhttp (stream-up)
+  - 16938     # vless+xhttp h3 (stream-one, UDP/QUIC)
+  - 16939     # vless+xhttp h3 (stream-up, UDP/QUIC)
+  - 16940     # trojan+xhttp h3 (packet-up, UDP/QUIC)
+  - 16941     # socks+xhttp h3 (packet-up, UDP/QUIC)
+  - 16942     # http+xhttp h3 (packet-up, UDP/QUIC)
 
 build:
   # xray 二进制必须已安装（macOS: brew install xray 或下载官方 release）

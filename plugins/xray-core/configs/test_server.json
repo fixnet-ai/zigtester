@@ -592,6 +592,174 @@
       }
     },
     {
+      "tag": "vless-xhttp-h3-streamone-in",
+      "listen": "127.0.0.1",
+      "port": __VLESS_XHTTP_H3_STREAMONE_PORT__,
+      "protocol": "vless",
+      "settings": {
+        "clients": [
+          {
+            "id": "__VLESS_UUID__",
+            "flow": ""
+          }
+        ],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "xhttpSettings": {
+          "path": "/vless-xhttp-h3-stream-one/",
+          "mode": "stream-one"
+        },
+        "tlsSettings": {
+          "alpn": [
+            "h3"
+          ],
+          "certificates": [
+            {
+              "certificateFile": "certs/localhost.crt",
+              "keyFile": "certs/localhost.key"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "vless-xhttp-h3-streamup-in",
+      "listen": "127.0.0.1",
+      "port": __VLESS_XHTTP_H3_STREAMUP_PORT__,
+      "protocol": "vless",
+      "settings": {
+        "clients": [
+          {
+            "id": "__VLESS_UUID__",
+            "flow": ""
+          }
+        ],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "xhttpSettings": {
+          "path": "/vless-xhttp-h3-stream-up/",
+          "mode": "stream-up"
+        },
+        "tlsSettings": {
+          "alpn": [
+            "h3"
+          ],
+          "certificates": [
+            {
+              "certificateFile": "certs/localhost.crt",
+              "keyFile": "certs/localhost.key"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "trojan-xhttp-h3-in",
+      "listen": "127.0.0.1",
+      "port": __TROJAN_XHTTP_H3_PORT__,
+      "protocol": "trojan",
+      "settings": {
+        "clients": [
+          {
+            "password": "__TROJAN_PASSWORD__"
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "xhttpSettings": {
+          "path": "/trojan-xhttp-h3/",
+          "mode": "packet-up"
+        },
+        "tlsSettings": {
+          "alpn": [
+            "h3"
+          ],
+          "certificates": [
+            {
+              "certificateFile": "certs/localhost.crt",
+              "keyFile": "certs/localhost.key"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "socks-xhttp-h3-in",
+      "listen": "127.0.0.1",
+      "port": __SOCKS_XHTTP_H3_PORT__,
+      "protocol": "socks",
+      "settings": {
+        "accounts": [
+          {
+            "user": "__SOCKS_XHTTP_USER__",
+            "pass": "__SOCKS_XHTTP_PASSWORD__"
+          }
+        ],
+        "udp": false
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "xhttpSettings": {
+          "path": "/socks-xhttp-h3/",
+          "mode": "packet-up"
+        },
+        "tlsSettings": {
+          "alpn": [
+            "h3"
+          ],
+          "certificates": [
+            {
+              "certificateFile": "certs/localhost.crt",
+              "keyFile": "certs/localhost.key"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "http-xhttp-h3-in",
+      "listen": "127.0.0.1",
+      "port": __HTTP_XHTTP_H3_PORT__,
+      "protocol": "http",
+      "settings": {
+        "accounts": [
+          {
+            "user": "__HTTP_XHTTP_USER__",
+            "pass": "__HTTP_XHTTP_PASSWORD__"
+          }
+        ],
+        "allowTransparent": false
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "xhttpSettings": {
+          "path": "/http-xhttp-h3/",
+          "mode": "packet-up"
+        },
+        "tlsSettings": {
+          "alpn": [
+            "h3"
+          ],
+          "certificates": [
+            {
+              "certificateFile": "certs/localhost.crt",
+              "keyFile": "certs/localhost.key"
+            }
+          ]
+        }
+      }
+    },
+    {
       "tag": "socks-xhttp-in",
       "listen": "127.0.0.1",
       "port": __SOCKS_XHTTP_PORT__,
