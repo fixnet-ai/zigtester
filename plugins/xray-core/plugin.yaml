@@ -35,11 +35,10 @@ config:
   http_xhttp_port: 16935
   http_xhttp_packetup_port: 16936
   http_xhttp_streamup_port: 16937
-  # xhttp over HTTP/3（UDP/QUIC）——kiss-outbounds B6-5：vless 补两模式 + trojan / socks / http 各一
+  # xhttp over HTTP/3（UDP/QUIC）——kiss-outbounds B6-5：vless 补两模式 + trojan / http 各一
   vless_xhttp_h3_streamone_port: 16938
   vless_xhttp_h3_streamup_port: 16939
   trojan_xhttp_h3_port: 16940
-  socks_xhttp_h3_port: 16941
   http_xhttp_h3_port: 16942
   # xhttp 请求元数据放置面（kiss-outbounds Phase T3）：会话 id / seq 不走 path 的 vless 各一
   vless_xhttp_meta_cookie_port: 16943
@@ -99,7 +98,6 @@ ports:
   - 16938     # vless+xhttp h3 (stream-one, UDP/QUIC)
   - 16939     # vless+xhttp h3 (stream-up, UDP/QUIC)
   - 16940     # trojan+xhttp h3 (packet-up, UDP/QUIC)
-  - 16941     # socks+xhttp h3 (packet-up, UDP/QUIC)
   - 16942     # http+xhttp h3 (packet-up, UDP/QUIC)
   - 16943     # vless+xhttp h2 (packet-up, 会话入 cookie / seq 入 query / 自定义头)
   - 16944     # vless+xhttp h2 (stream-up, 会话 / seq 入 header / 自定义 UA)
